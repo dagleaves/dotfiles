@@ -40,6 +40,16 @@
     crypttabExtraOpts = [ "tpm2-device=auto" ]; # falls back to passphrase until enrolled
   };
 
+  # SOC 2 removable media control: USB mass storage and the PCI SD card reader
+  # must never load. The blacklist stops autoloading on hotplug; the install
+  # overrides make an explicit "modprobe <module>" fail as well.
+  boot.blacklistedKernelModules = [ "usb-storage" "uas" "rtsx_pci_sdmmc" ];
+  boot.extraModprobeConfig = ''
+    install usb-storage ${pkgs.coreutils}/bin/false
+    install uas ${pkgs.coreutils}/bin/false
+    install rtsx_pci_sdmmc ${pkgs.coreutils}/bin/false
+  '';
+
   # This machine runs long ML jobs - never let it sleep.
   systemd.sleep.settings.Sleep = {
     AllowSuspend = "no";
