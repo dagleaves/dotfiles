@@ -45,6 +45,7 @@ in
     awscli2
     binwalk
     openssl
+    unstable.codex # OpenAI coding agent CLI; releases weekly, stable lags far behind
 
     # formatter / linters
     stylua # lua format (base LazyVim)
