@@ -1,0 +1,43 @@
+name: update codex
+
+on:
+  schedule:
+    - cron: "0 7 * * *" # daily 07:00 UTC; Codex ships every few days
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: DeterminateSystems/determinate-nix-action@v3
+      # Only writes a new pin after the release's sigstore signature verifies
+      # against openai/codex's release workflow for that tag.
+      - run: pkgs/codex/update.sh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - id: pin
+        run: echo "version=$(jq -r .version pkgs/codex/version.json)" >> "$GITHUB_OUTPUT"
+      # Build the pinned package (its install check runs `codex --version`)
+      # and evaluate every target. A PR opened with the default GITHUB_TOKEN
+      # does not trigger check.yml itself, so this is the check for it.
+      - run: nix build .#codex -L
+      - run: ./check.sh
+      - uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.FLAKE_UPDATE_TOKEN || secrets.GITHUB_TOKEN }}
+          branch: ci/update-codex
+          delete-branch: true
+          add-paths: pkgs/codex/version.json
+          commit-message: "pkg(dev): codex ${{ steps.pin.outputs.version }}"
+          title: "pkg(dev): codex ${{ steps.pin.outputs.version }}"
+          body: |
+            Bumps the pinned Codex CLI to [${{ steps.pin.outputs.version }}](https://github.com/openai/codex/releases/tag/rust-v${{ steps.pin.outputs.version }}).
+
+            `pkgs/codex/update.sh` verified the release tarball's sigstore signature against `openai/codex`'s `rust-release.yml` workflow for this tag before recording its hash. The package then built and passed its version check, and `check.sh` evaluated every target.
+
+            Merge, then `./rebuild.sh` on each machine.
