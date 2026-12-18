@@ -15,6 +15,8 @@
   stdenvNoCC,
   fetchurl,
   installShellFiles,
+  makeBinaryWrapper,
+  bubblewrap,
 }:
 
 let
@@ -34,7 +36,10 @@ stdenvNoCC.mkDerivation {
     hash = pin.hashes.${system};
   };
 
-  nativeBuildInputs = [ installShellFiles ];
+  nativeBuildInputs = [
+    installShellFiles
+    makeBinaryWrapper
+  ];
 
   # Upstream's tarball has no top-level directory.
   sourceRoot = ".";
@@ -49,10 +54,16 @@ stdenvNoCC.mkDerivation {
 
     # Codex finds codex-path/ and codex-resources/ relative to its real
     # executable path (codex-package.json), so keep the layout together and
-    # symlink the entrypoint into bin/.
-    mkdir -p $out/libexec/codex $out/bin
+    # expose the entrypoint through a wrapper that execs it in place.
+    #
+    # Codex sandboxes commands with the first `bwrap` on PATH and warns on
+    # every start when there is none, falling back to its bundled copy. Put
+    # nixpkgs' bubblewrap at the end of its PATH so it finds a maintained one
+    # without adding bwrap to the user's PATH; a bwrap already on PATH wins.
+    mkdir -p $out/libexec/codex
     cp -a bin codex-path codex-resources codex-package.json $out/libexec/codex/
-    ln -s $out/libexec/codex/bin/codex $out/bin/codex
+    makeBinaryWrapper $out/libexec/codex/bin/codex $out/bin/codex \
+      --suffix PATH : ${lib.makeBinPath [ bubblewrap ]}
 
     installShellCompletion --cmd codex \
       --bash <($out/bin/codex completion bash) \
