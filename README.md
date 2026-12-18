@@ -19,10 +19,12 @@ configured the same way every time.
 - `home/p10k.zsh` — the real powerlevel10k config; `~/.p10k.zsh` is a symlink into this repo, so `p10k configure` edits it in place
 - `home/wezterm.lua` — WezTerm config (rose-pine moon, Hack Nerd Font). `~/.wezterm.lua` symlinks into the repo; on WSL `rebuild.sh` additionally copies it to `C:\Users\<user>\.wezterm.lua`, since Windows WezTerm can't follow WSL symlinks
 - `home/claude/` — Claude Code `settings.json` and `statusline-command.sh`; `~/.claude/settings.json` and `~/.claude/statusline-command.sh` symlink into the repo, so changes made through Claude Code land here too
+- `pkgs/` - packages this repo builds itself, applied as an overlay over nixpkgs and exposed as `packages.x86_64-linux.*`:
+  - `pkgs/codex/` - OpenAI's Codex CLI from upstream's signed release tarball, installed verbatim. `version.json` pins the version and hash; only `update.sh` writes it, and only after the tarball's sigstore signature verifies against `openai/codex`'s release workflow for that tag
 - `bootstrap.sh` — first-time setup on a fresh machine
 - `rebuild.sh` — re-apply after any edit
 - `check.sh` — evaluate every target without building; CI runs it on every PR
-- `.github/workflows/` — `check.yml` runs `check.sh` on PRs and pushes to `main`; `update-flake-lock.yml` runs `nix flake update` every Monday, checks it, and opens a PR
+- `.github/workflows/` — `check.yml` runs `check.sh` on PRs and pushes to `main`; `update-flake-lock.yml` runs `nix flake update` every Monday, checks it, and opens a PR; `update-codex.yml` runs `pkgs/codex/update.sh` daily, builds the result, and opens a PR when a new stable release is out
 
 ## Fresh-machine setup
 
@@ -92,7 +94,7 @@ The `update` shell alias runs the same script.
 |---|---|
 | GUI apps (chrome, vlc, bruno, beekeeper, kate, wezterm) | `modules/desktop.nix` (NixOS only) |
 | CUDA / nvidia drivers | `modules/nvidia.nix` (desktop only) |
-| CLI tools (uv, node, bun, gh, lazygit, ripgrep, nmap, ffmpeg, claude-code, …) | `home/home.nix` (everywhere) |
+| CLI tools (uv, node, bun, gh, lazygit, ripgrep, nmap, ffmpeg, claude-code, codex, …) | `home/home.nix` (everywhere) |
 | zsh: oh-my-zsh (git, docker, z), powerlevel10k, fzf-tab, autosuggestions, aliases | `home/home.nix` (everywhere) |
 | tmux: C-a prefix, vi copy-mode, rose-pine moon, vim-aware pane nav | `home/home.nix` (everywhere) |
 | git identity + aliases | `home/home.nix` (everywhere) |

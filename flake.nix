@@ -48,11 +48,17 @@
         };
       };
 
+      # Packages this repo builds itself (see pkgs/). They replace the nixpkgs
+      # attribute of the same name.
+      localOverlay = final: prev: {
+        codex = final.callPackage ./pkgs/codex { };
+      };
+
       mkNixos = { hostModule, username }: nixpkgs.lib.nixosSystem {
         inherit system;
         specialArgs = { inherit inputs; };
         modules = [
-          { nixpkgs.overlays = [ unstableOverlay ]; }
+          { nixpkgs.overlays = [ unstableOverlay localOverlay ]; }
           determinate.nixosModules.default
           hostModule
           home-manager.nixosModules.home-manager
@@ -66,6 +72,10 @@
       };
     in
     {
+      # Exposed so update scripts and CI can build them on their own,
+      # e.g. `nix build .#codex`.
+      packages.${system}.codex = nixpkgs.legacyPackages.${system}.callPackage ./pkgs/codex { };
+
       # NixOS desktop with nvidia / cuda (hostname: internal-dev-daniel)
       nixosConfigurations.desktop = mkNixos {
         hostModule = ./hosts/desktop;
@@ -84,7 +94,7 @@
         pkgs = import nixpkgs {
           inherit system;
           config.allowUnfree = true;
-          overlays = [ unstableOverlay ];
+          overlays = [ unstableOverlay localOverlay ];
         };
         extraSpecialArgs = { inherit inputs; };
         modules = [
