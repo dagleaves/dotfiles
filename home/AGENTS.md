@@ -2,6 +2,9 @@
 
 - Never use the em dash "—". Use plain dash "-" instead
 - When writing commit messages, NEVER auto-add your agent name as co-author
+- Write commit messages and PR titles in Conventional Commits format: `type(scope): summary`, imperative mood, lowercase, no trailing period.
+  If the repo's history already uses its own types or scopes (e.g. `pkg(dev):`, `sec(desktop):`), follow that convention instead of the standard list.
+  Mark breaking changes with `!` after the type/scope and a `BREAKING CHANGE:` footer.
 - Never manually modify CHANGELOG.md files or any files that are marked as auto-generated
 - When making technical decisions, do not give much weight to development cost.
   Instead, prefer quality, simplicity, robustness, scalability, and long term maintainability.
