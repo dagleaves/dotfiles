@@ -37,7 +37,7 @@ in
     nodejs_26
     yarn
     pnpm
-    bun
+    unstable.bun # stable branch lags behind upstream
     cargo
     rustc
     gcc # C toolchain; provides `cc` so cargo/rustc and native builds can link
